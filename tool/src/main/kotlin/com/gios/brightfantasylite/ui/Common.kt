@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,9 +21,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.thelightphone.sdk.LightQrCodeScanner
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
-import com.thelightphone.sdk.rememberKeyboardOptions
+import com.thelightphone.sdk.textentry.LightTextEditResult
 import com.thelightphone.sdk.ui.LightText
-import com.thelightphone.sdk.ui.LightTextInputEditor
 import com.thelightphone.sdk.ui.LightTextVariant
 import com.thelightphone.sdk.ui.LightTheme
 import com.thelightphone.sdk.ui.LightThemeController
@@ -32,6 +30,9 @@ import com.thelightphone.sdk.ui.LightThemeTokens
 import com.thelightphone.sdk.ui.gridUnitsAsDp
 import com.thelightphone.sdk.ui.lightClickable
 import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** The system theme (dark or light, as LightOS has it) over a filled background. */
 @Composable
@@ -217,41 +218,31 @@ fun ValueRow(
 }
 
 /**
- * Full-screen text entry on the LP3 keyboard. Returns the submitted text through
- * [goBack]; backing out returns nothing.
+ * Text entry on Light's keyboard: the system keyboard where LightOS has one, the SDK's
+ * built-in one otherwise. [onText] gets what was submitted; backing out calls nothing.
+ *
+ * The SDK can hand the result over while its own keyboard screen is still on top, where a
+ * navigateTo or goBack would be taken by that screen's closing. So the result is acted on
+ * one turn of the main loop later, once that screen is gone.
  */
-class TextEditorScreen(
-    sealedActivity: SealedLightActivity,
-    private val title: String,
-    private val initial: String = "",
-    private val submitLabel: String = "DONE",
-) : SimpleLightScreen<String>(sealedActivity) {
+fun SimpleLightScreen<*>.enterText(
+    title: String,
+    initial: String = "",
+    submitLabel: String = "DONE",
+    onText: (String) -> Unit,
+) = editText(
+    title = title,
+    text = initial,
+    singleLine = true,
+    autoCapitalize = false,
+    submitLabel = submitLabel,
+) { result ->
+    if (result is LightTextEditResult.Submitted) afterKeyboard { onText(result.text) }
+}
 
-    private var done = false
-
-    private fun finish(value: String?) {
-        if (done) return
-        done = true
-        goBack(value)
-    }
-
-    @Composable
-    override fun Content() {
-        val keyboardOptions = rememberKeyboardOptions()
-        val state = rememberTextFieldState(initial)
-        FantasySurface {
-            LightTextInputEditor(
-                title = title,
-                state = state,
-                onSubmit = { finish(it.toString()) },
-                onBack = { finish(null) },
-                keyboardOptionsFlow = keyboardOptions,
-                submitLabel = submitLabel,
-                singleLine = true,
-                initialCaps = false,
-            )
-        }
-    }
+/** Runs [block] on the next turn of the main loop. */
+private fun afterKeyboard(block: () -> Unit) {
+    CoroutineScope(Dispatchers.Main).launch { block() }
 }
 
 /** Scans one QR code with the SDK's scanner and returns its raw text. */

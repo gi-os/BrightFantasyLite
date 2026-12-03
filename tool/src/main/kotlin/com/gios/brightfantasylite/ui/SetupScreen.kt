@@ -185,25 +185,25 @@ class SetupScreen(sealedActivity: SealedLightActivity) :
                         label = "League id",
                         value = state.leagueId,
                         placeholder = "105491",
-                        onClick = { open({ TextEditorScreen(it, "League id", state.leagueId) }) { v -> viewModel.setLeague(v) } },
+                        onClick = { enterText("League id", state.leagueId) { v -> viewModel.setLeague(v) } },
                     )
                     LightTextField(
                         label = "SWID cookie",
                         value = state.swid,
                         placeholder = "{XXXXXXXX-...}",
-                        onClick = { open({ TextEditorScreen(it, "SWID", state.swid) }) { v -> viewModel.setSwid(v) } },
+                        onClick = { enterText("SWID", state.swid) { v -> viewModel.setSwid(v) } },
                     )
                     LightTextField(
                         label = "espn_s2 cookie",
                         value = if (state.espnS2.isEmpty()) "" else "${state.espnS2.take(6)}… (${state.espnS2.length} chars)",
                         placeholder = "long string",
-                        onClick = { open({ TextEditorScreen(it, "espn_s2", state.espnS2) }) { v -> viewModel.setS2(v) } },
+                        onClick = { enterText("espn_s2", state.espnS2) { v -> viewModel.setS2(v) } },
                     )
                     LightTextField(
                         label = "Season",
                         value = state.season,
                         placeholder = "${Espn.currentSeason()} (current)",
-                        onClick = { open({ TextEditorScreen(it, "Season, blank for current", state.season) }) { v -> viewModel.setSeason(v) } },
+                        onClick = { enterText("Season, blank for current", state.season) { v -> viewModel.setSeason(v) } },
                     )
                     val l = league
                     if (l != null && config?.configured == true && config?.leagueId == state.leagueId) {
