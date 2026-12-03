@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,9 +21,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.thelightphone.sdk.LightQrCodeScanner
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
-import com.thelightphone.sdk.rememberKeyboardOptions
+import com.thelightphone.sdk.textentry.LightTextEditResult
 import com.thelightphone.sdk.ui.LightText
-import com.thelightphone.sdk.ui.LightTextInputEditor
 import com.thelightphone.sdk.ui.LightTextVariant
 import com.thelightphone.sdk.ui.LightTheme
 import com.thelightphone.sdk.ui.LightThemeController
@@ -217,41 +215,22 @@ fun ValueRow(
 }
 
 /**
- * Full-screen text entry on the LP3 keyboard. Returns the submitted text through
- * [goBack]; backing out returns nothing.
+ * Text entry on Light's keyboard: the system keyboard where LightOS has one, the SDK's
+ * built-in one otherwise. [onText] gets what was submitted; backing out calls nothing.
  */
-class TextEditorScreen(
-    sealedActivity: SealedLightActivity,
-    private val title: String,
-    private val initial: String = "",
-    private val submitLabel: String = "DONE",
-) : SimpleLightScreen<String>(sealedActivity) {
-
-    private var done = false
-
-    private fun finish(value: String?) {
-        if (done) return
-        done = true
-        goBack(value)
-    }
-
-    @Composable
-    override fun Content() {
-        val keyboardOptions = rememberKeyboardOptions()
-        val state = rememberTextFieldState(initial)
-        FantasySurface {
-            LightTextInputEditor(
-                title = title,
-                state = state,
-                onSubmit = { finish(it.toString()) },
-                onBack = { finish(null) },
-                keyboardOptionsFlow = keyboardOptions,
-                submitLabel = submitLabel,
-                singleLine = true,
-                initialCaps = false,
-            )
-        }
-    }
+fun SimpleLightScreen<*>.enterText(
+    title: String,
+    initial: String = "",
+    submitLabel: String = "DONE",
+    onText: (String) -> Unit,
+) = editText(
+    title = title,
+    text = initial,
+    singleLine = true,
+    autoCapitalize = false,
+    submitLabel = submitLabel,
+) { result ->
+    if (result is LightTextEditResult.Submitted) onText(result.text)
 }
 
 /** Scans one QR code with the SDK's scanner and returns its raw text. */
